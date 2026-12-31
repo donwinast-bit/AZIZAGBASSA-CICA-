@@ -324,6 +324,19 @@ export function VoiceNotesSection({
                           {voice.description}
                         </p>
                       )}
+                      {safeUrl && (
+                        <div className="pt-1 sm:hidden">
+                          <a
+                            href={voice.audioUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8F0C12] underline underline-offset-4 whitespace-nowrap"
+                          >
+                            <span>{drivePreviewUrl ? 'Ouvrir dans Drive' : 'Ouvrir l’audio'}</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      )}
                     </div>
 
                     {safeUrl && (
@@ -332,10 +345,10 @@ export function VoiceNotesSection({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Ouvrir l’audio ${voice.title}`}
-                        className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#5C564E] border border-[#E2DBD0] hover:bg-[#F1EDE4] hover:text-[#1B1917] transition-colors whitespace-nowrap shrink-0"
+                        className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium text-[#5C564E] border border-[#E2DBD0] hover:bg-[#FAF0F0] hover:text-[#8F0C12] hover:border-[#E5BFC1] transition-colors whitespace-nowrap shrink-0"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>Ouvrir</span>
+                        <span>{drivePreviewUrl ? 'Ouvrir dans Drive' : 'Ouvrir'}</span>
                       </a>
                     )}
                   </div>
