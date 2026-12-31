@@ -3,6 +3,7 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, doc, limit, onSnapshot, query, where } from 'firebase/firestore';
 import {
   ArrowRight,
+  BookOpen,
   Check,
   Copy,
   Edit3,
@@ -11,6 +12,7 @@ import {
   Phone,
   Search,
   Lock,
+  Volume2,
 } from 'lucide-react';
 import { auth, db, handleFirestoreError } from './lib/firebase';
 import {
@@ -244,6 +246,11 @@ export default function App() {
   const publishedContacts = useMemo(
     () => contacts.filter((c) => c.isPublished),
     [contacts]
+  );
+
+  const publishedVoicesCount = useMemo(
+    () => voices.filter((v) => v.isPublished).length,
+    [voices]
   );
 
   // Use published Firestore tips if any exist; otherwise display curated reference archive
@@ -609,30 +616,107 @@ export default function App() {
           </div>
         </section>
 
-        {/* Quick mobile navigation row (non-sticky for clean phone experience) */}
-        <nav
-          aria-label="Accès rapide mobile"
-          className="md:hidden border-b border-[#E2DBD0] bg-[#FAF5EE]/70"
+        {/* Three Framed Quick-Access Cards — White / Black / Red */}
+        <section
+          aria-label="Accès rapide aux rubriques principales"
+          className="border-b border-[#E2DBD0] bg-[#FAF5EE]/65 py-7 sm:py-9"
         >
-          <div className="max-w-7xl mx-auto px-5 py-3 flex items-center justify-between gap-2 text-xs font-medium text-[#5C564E]">
-            <a href="#astuces" className="py-1 px-2 text-[#1B1917] hover:text-[#8F0C12] whitespace-nowrap">
-              Astuces
-            </a>
-            <a href="#vocaux" className="py-1 px-2 text-[#1B1917] hover:text-[#8F0C12] whitespace-nowrap">
-              Vocaux
-            </a>
-            <a href="#contacts" className="py-1 px-2 text-[#1B1917] hover:text-[#8F0C12] whitespace-nowrap">
-              Contacts
-            </a>
-            <button
-              type="button"
-              onClick={() => openAdmin('link')}
-              className="py-1 px-2 text-[#8F0C12] whitespace-nowrap cursor-pointer"
-            >
-              {canEdit ? 'Gérer' : 'Admin'}
-            </button>
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-4">
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-5">
+              {/* White Frame: Astuces */}
+              <a
+                href="#astuces"
+                className="group rounded-xl bg-white text-[#1B1917] border-2 border-[#1B1917] px-3 py-4 sm:p-6 shadow-[0_10px_24px_-16px_rgba(27,25,23,0.22)] hover:-translate-y-0.5 transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3.5 min-w-0">
+                  <span
+                    className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg bg-[#F1EDE4] text-[#1B1917] flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-serif text-lg sm:text-2xl font-semibold leading-tight truncate">
+                      Astuces
+                    </p>
+                    <p className="hidden sm:block text-xs text-[#5C564E] tabular-nums mt-0.5">
+                      {visibleTips.length} enseignements
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight
+                  className="hidden sm:block w-5 h-5 text-[#1B1917] transition-transform group-hover:translate-x-1 shrink-0"
+                  aria-hidden="true"
+                />
+              </a>
+
+              {/* Black Frame: Vocaux */}
+              <a
+                href="#vocaux"
+                className="group rounded-xl bg-[#1B1917] text-white border-2 border-[#1B1917] px-3 py-4 sm:p-6 shadow-[0_10px_24px_-16px_rgba(27,25,23,0.45)] hover:-translate-y-0.5 hover:bg-[#0D0C0B] transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3.5 min-w-0">
+                  <span
+                    className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg bg-white/12 text-[#E8D5A8] flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-serif text-lg sm:text-2xl font-semibold leading-tight truncate">
+                      Vocaux
+                    </p>
+                    <p className="hidden sm:block text-xs text-white/75 tabular-nums mt-0.5">
+                      {publishedVoicesCount} {publishedVoicesCount > 1 ? 'audios' : 'audio'}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight
+                  className="hidden sm:block w-5 h-5 text-[#E8D5A8] transition-transform group-hover:translate-x-1 shrink-0"
+                  aria-hidden="true"
+                />
+              </a>
+
+              {/* Red Frame: Contacts */}
+              <a
+                href="#contacts"
+                className="group rounded-xl bg-[#8F0C12] text-white border-2 border-[#8F0C12] px-3 py-4 sm:p-6 shadow-[0_10px_24px_-16px_rgba(143,12,18,0.55)] hover:-translate-y-0.5 hover:bg-[#6B080D] hover:border-[#6B080D] transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3.5 min-w-0">
+                  <span
+                    className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg bg-white/15 text-white flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-serif text-lg sm:text-2xl font-semibold leading-tight truncate">
+                      Contacts
+                    </p>
+                    <p className="hidden sm:block text-xs text-white/80 tabular-nums mt-0.5">
+                      {publishedContacts.length} {publishedContacts.length > 1 ? 'numéros' : 'numéro'}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight
+                  className="hidden sm:block w-5 h-5 text-white transition-transform group-hover:translate-x-1 shrink-0"
+                  aria-hidden="true"
+                />
+              </a>
+            </div>
+
+            <div className="md:hidden flex justify-end">
+              <button
+                type="button"
+                onClick={() => openAdmin('link')}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#8F0C12] underline underline-offset-4 cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{canEdit ? 'Gérer l’espace' : 'Accès administration'}</span>
+              </button>
+            </div>
           </div>
-        </nav>
+        </section>
 
         {/* Section: Astuces Spirituelles de Tous les Temps */}
         <section id="astuces" className="py-16 sm:py-24 border-b border-[#E2DBD0]">

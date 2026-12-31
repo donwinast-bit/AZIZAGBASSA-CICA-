@@ -4,6 +4,7 @@ import {
   ExternalLink,
   Pause,
   Play,
+  Search,
   Volume2,
 } from 'lucide-react';
 import { TipCategory, VoiceNote } from '../types';
@@ -36,16 +37,24 @@ export function VoiceNotesSection({
   const [playbackRate, setPlaybackRate] = useState<(typeof SPEEDS)[number]>(1);
   const [loadErrorId, setLoadErrorId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<'all' | TipCategory>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const publishedVoices = voices.filter((v) => v.isPublished);
   const categoriesPresent = Array.from(
     new Set(publishedVoices.map((v) => v.category))
   ) as TipCategory[];
 
-  const visibleVoices =
-    selectedCategory === 'all'
-      ? publishedVoices
-      : publishedVoices.filter((v) => v.category === selectedCategory);
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const visibleVoices = publishedVoices.filter((v) => {
+    if (selectedCategory !== 'all' && v.category !== selectedCategory) return false;
+    if (!normalizedQuery) return true;
+    return (
+      v.title.toLowerCase().includes(normalizedQuery) ||
+      v.speaker.toLowerCase().includes(normalizedQuery) ||
+      v.description.toLowerCase().includes(normalizedQuery) ||
+      CATEGORY_LABELS[v.category].toLowerCase().includes(normalizedQuery)
+    );
+  });
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -159,7 +168,7 @@ export function VoiceNotesSection({
       <audio ref={audioRef} preload="none" />
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 border-b border-[#E2DBD0] pb-6">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#E2DBD0] pb-6">
           <div className="space-y-2 max-w-2xl">
             <p className="text-xs uppercase tracking-[0.18em] text-[#7C5826]">
               Enseignements audio
@@ -173,16 +182,33 @@ export function VoiceNotesSection({
             </p>
           </div>
 
-          {canEdit && (
-            <button
-              type="button"
-              onClick={onOpenAdminVoices}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#8F0C12] text-white text-xs sm:text-sm font-medium hover:bg-[#6B080D] shadow-sm transition-colors whitespace-nowrap shrink-0 self-start sm:self-end cursor-pointer"
-            >
-              <Edit3 className="w-4 h-4" />
-              <span>Gérer les vocaux</span>
-            </button>
-          )}
+          <div className="flex items-center gap-3 w-full lg:w-auto">
+            <div className="relative flex-1 lg:w-72">
+              <Search
+                className="w-4 h-4 text-[#8C8479] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Rechercher un vocal..."
+                aria-label="Rechercher une note vocale"
+                className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-white border border-[#D6CEBE] text-sm text-[#1B1917] placeholder:text-[#8C8479] focus:outline-none focus:border-[#8F0C12] transition-colors"
+              />
+            </div>
+
+            {canEdit && (
+              <button
+                type="button"
+                onClick={onOpenAdminVoices}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#8F0C12] text-white text-xs sm:text-sm font-medium hover:bg-[#6B080D] shadow-sm transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Edit3 className="w-4 h-4" />
+                <span>Gérer les vocaux</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Category filter tabs (shown when more than one category exists) */}
@@ -249,6 +275,25 @@ export function VoiceNotesSection({
                 Ajouter un vocal
               </button>
             )}
+          </div>
+        ) : visibleVoices.length === 0 ? (
+          <div className="py-14 text-center rounded-xl border border-[#E2DBD0] bg-white shadow-[0_10px_28px_-20px_rgba(107,8,13,0.16)] px-6 space-y-3">
+            <p className="font-serif text-2xl text-[#1B1917]">
+              Aucun vocal ne correspond à cette recherche
+            </p>
+            <p className="text-sm text-[#5C564E]">
+              Essayez un autre mot-clé (titre, intervenant ou thème) ou réinitialisez les filtres.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategory('all');
+                setSearchQuery('');
+              }}
+              className="px-4 py-2 rounded-md text-xs font-medium border border-[#D6CEBE] text-[#1B1917] hover:bg-[#FAF5EB] transition-colors cursor-pointer"
+            >
+              Réinitialiser les filtres
+            </button>
           </div>
         ) : (
           <div className="rounded-xl overflow-hidden border border-[#E2DBD0] shadow-[0_12px_32px_-20px_rgba(107,8,13,0.18)] divide-y divide-[#E2DBD0] bg-white">
