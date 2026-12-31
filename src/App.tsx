@@ -159,8 +159,8 @@ export default function App() {
     if (!authReady) return;
     const path = 'contacts';
     const contactsQuery = canEdit
-      ? query(collection(db, path), limit(30))
-      : query(collection(db, path), where('isPublished', '==', true), limit(30));
+      ? query(collection(db, path), limit(100))
+      : query(collection(db, path), where('isPublished', '==', true), limit(100));
 
     const unsubscribe = onSnapshot(
       contactsQuery,
@@ -187,8 +187,8 @@ export default function App() {
     if (!authReady) return;
     const path = 'tips';
     const tipsQuery = canEdit
-      ? query(collection(db, path), limit(50))
-      : query(collection(db, path), where('isPublished', '==', true), limit(50));
+      ? query(collection(db, path), limit(250))
+      : query(collection(db, path), where('isPublished', '==', true), limit(250));
 
     const unsubscribe = onSnapshot(
       tipsQuery,
@@ -217,8 +217,8 @@ export default function App() {
     if (!authReady) return;
     const path = 'voices';
     const voicesQuery = canEdit
-      ? query(collection(db, path), limit(40))
-      : query(collection(db, path), where('isPublished', '==', true), limit(40));
+      ? query(collection(db, path), limit(250))
+      : query(collection(db, path), where('isPublished', '==', true), limit(250));
 
     const unsubscribe = onSnapshot(
       voicesQuery,
