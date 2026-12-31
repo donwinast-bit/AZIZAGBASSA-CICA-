@@ -113,6 +113,31 @@ export function resolvePlayableAudioUrl(rawUrl: string): string {
   }
 }
 
+export function extractGoogleDriveFileId(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!isSafeHttpsUrl(trimmed)) return null;
+  try {
+    const u = new URL(trimmed);
+    if (!u.hostname.includes('drive.google.com') && !u.hostname.includes('docs.google.com')) {
+      return null;
+    }
+    const pathMatch = u.pathname.match(/\/file\/d\/([a-zA-Z0-9_\-]+)/);
+    if (pathMatch?.[1]) return pathMatch[1];
+    const openMatch = u.pathname.match(/\/d\/([a-zA-Z0-9_\-]+)/);
+    if (openMatch?.[1]) return openMatch[1];
+    const idParam = u.searchParams.get('id');
+    if (idParam && /^[a-zA-Z0-9_\-]+$/.test(idParam)) return idParam;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function getGoogleDrivePreviewUrl(rawUrl: string): string | null {
+  const fileId = extractGoogleDriveFileId(rawUrl);
+  return fileId ? `https://drive.google.com/file/d/${fileId}/preview` : null;
+}
+
 export function formatSeconds(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) return '0:00';
   const total = Math.floor(sec);

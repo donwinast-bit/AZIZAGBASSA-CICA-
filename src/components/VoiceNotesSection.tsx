@@ -10,6 +10,7 @@ import { TipCategory, VoiceNote } from '../types';
 import {
   CATEGORY_LABELS,
   formatSeconds,
+  getGoogleDrivePreviewUrl,
   isSafeHttpsUrl,
   resolvePlayableAudioUrl,
 } from '../lib/validation';
@@ -81,6 +82,22 @@ export function VoiceNotesSection({
   }, [playbackRate]);
 
   const handleTogglePlay = async (voice: VoiceNote) => {
+    const drivePreview = getGoogleDrivePreviewUrl(voice.audioUrl);
+    if (drivePreview) {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+      if (activeId === voice.id) {
+        setActiveId(null);
+        setIsPlaying(false);
+      } else {
+        setLoadErrorId(null);
+        setActiveId(voice.id);
+        setIsPlaying(false);
+      }
+      return;
+    }
+
     const audio = audioRef.current;
     if (!audio) return;
 
@@ -236,6 +253,7 @@ export function VoiceNotesSection({
         ) : (
           <div className="rounded-xl overflow-hidden border border-[#E2DBD0] shadow-[0_12px_32px_-20px_rgba(107,8,13,0.18)] divide-y divide-[#E2DBD0] bg-white">
             {visibleVoices.map((voice, idx) => {
+              const drivePreviewUrl = getGoogleDrivePreviewUrl(voice.audioUrl);
               const isActive = activeId === voice.id;
               const isThisPlaying = isActive && isPlaying;
               const hasErr = loadErrorId === voice.id;
@@ -252,10 +270,24 @@ export function VoiceNotesSection({
                     <button
                       type="button"
                       onClick={() => void handleTogglePlay(voice)}
-                      aria-label={isThisPlaying ? `Mettre en pause ${voice.title}` : `Écouter ${voice.title}`}
+                      aria-label={
+                        drivePreviewUrl
+                          ? isActive
+                            ? `Fermer le lecteur ${voice.title}`
+                            : `Ouvrir le lecteur audio ${voice.title}`
+                          : isThisPlaying
+                          ? `Mettre en pause ${voice.title}`
+                          : `Écouter ${voice.title}`
+                      }
                       className="w-12 h-12 rounded-full shrink-0 flex items-center justify-center bg-[#8F0C12] text-white hover:bg-[#6B080D] shadow-[0_6px_16px_-6px_rgba(143,12,18,0.55)] transition-all duration-200 hover:scale-105 cursor-pointer"
                     >
-                      {isThisPlaying ? (
+                      {drivePreviewUrl ? (
+                        isActive ? (
+                          <Pause className="w-5 h-5" />
+                        ) : (
+                          <Play className="w-5 h-5 ml-0.5" />
+                        )
+                      ) : isThisPlaying ? (
                         <Pause className="w-5 h-5" />
                       ) : (
                         <Play className="w-5 h-5 ml-0.5" />
@@ -308,8 +340,36 @@ export function VoiceNotesSection({
                     )}
                   </div>
 
-                  {/* Active Player Bar */}
-                  {isActive && !hasErr && (
+                  {/* Active Player Bar (Google Drive embedded preview OR direct HTML5 audio) */}
+                  {isActive && drivePreviewUrl && (
+                    <div className="sm:pl-[4.5rem] space-y-2.5">
+                      <div className="rounded-lg overflow-hidden border border-[#E2DBD0] bg-[#FBF9F5]">
+                        <iframe
+                          src={drivePreviewUrl}
+                          title={`Lecteur audio : ${voice.title}`}
+                          allow="autoplay"
+                          loading="lazy"
+                          className="w-full h-24 sm:h-28 border-0 block"
+                        />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C564E]">
+                        <span>Appuyez sur lecture dans le lecteur Google Drive ci-dessus.</span>
+                        {safeUrl && (
+                          <a
+                            href={voice.audioUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 font-medium text-[#8F0C12] underline underline-offset-4 whitespace-nowrap"
+                          >
+                            <span>Ouvrir dans Drive</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {isActive && !drivePreviewUrl && !hasErr && (
                     <div className="sm:pl-[4.5rem] flex items-center gap-3">
                       <span className="text-xs text-[#5C564E] tabular-nums w-10 shrink-0">
                         {formatSeconds(currentTime)}
