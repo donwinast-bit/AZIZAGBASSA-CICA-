@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-paper: #FBF9F5;
+  --color-limestone: #F1EDE4;
+  --color-hairline: #E2DBD0;
+  --color-ink: #1B1917;
+  --color-muted: #5C564E;
+  --color-crimson: #8F0C12;
+  --color-crimson-deep: #6B080D;
+  --color-bronze: #7C5826;
+  --color-gold: #C99A3B;
+  --color-gold-soft: #E8D5A8;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #FBF9F5;
+    color: #1B1917;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.drop-cap::first-letter {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  float: left;
+  font-size: 3.75rem;
+  line-height: 0.8;
+  padding-right: 0.65rem;
+  padding-top: 0.16rem;
+  color: #8F0C12;
+}
+
+.ornament-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(201, 154, 59, 0.55), transparent);
+}

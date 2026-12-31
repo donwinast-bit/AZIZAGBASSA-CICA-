@@ -1,0 +1,319 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function emailKey(email) {
+      return email.lower()
+        .replace('@', '_at_')
+        .replace('[.]', '_dot_')
+        .replace('[+]', '_plus_');
+    }
+
+    // Primary owner: exclusive control over authorizedEditors allowlist
+    function isOwnerAdmin() {
+      return hasVerifiedEmail()
+        && request.auth.token.email.lower() == 'donwinastattiogbe@gmail.com';
+    }
+
+    // Active chosen editor check (short-circuit guarded before reading email/doc)
+    function isChosenEditor() {
+      return hasVerifiedEmail()
+        && exists(/databases/$(database)/documents/authorizedEditors/$(emailKey(request.auth.token.email)))
+        && get(/databases/$(database)/documents/authorizedEditors/$(emailKey(request.auth.token.email))).data.active == true
+        && get(/databases/$(database)/documents/authorizedEditors/$(emailKey(request.auth.token.email))).data.email == request.auth.token.email.lower();
+    }
+
+    // Content editors: owner OR an active chosen editor
+    function canEdit() {
+      return isOwnerAdmin() || isChosenEditor();
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringArray(arr, maxSize) {
+      return arr is list
+        && arr.size() <= maxSize
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 400));
+    }
+
+    // Validation blueprint: GroupSettings
+    function isValidGroupSettings(data) {
+      return isValidString(data.groupName, 2, 80)
+        && isValidString(data.tagline, 0, 180)
+        && isValidString(data.description, 0, 1000)
+        && isValidString(data.groupLink, 0, 500)
+        && data.groupLink.matches('^(https://[^\\s]+)?$')
+        && isValidString(data.groupLinkLabel, 0, 100)
+        && isValidString(data.platformName, 0, 60)
+        && isValidString(data.welcomeNote, 0, 600)
+        && isValidId(data.ownerId)
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: GroupContact
+    function isValidGroupContact(data) {
+      return isValidString(data.label, 2, 80)
+        && isValidString(data.phoneNumber, 6, 32)
+        && data.phoneNumber.matches('^[+0-9 ()\\-\\.]+$')
+        && isValidString(data.role, 0, 100)
+        && data.isWhatsapp is bool
+        && data.isPrimary is bool
+        && data.isPublished is bool
+        && data.sortOrder is int
+        && data.sortOrder >= 0
+        && data.sortOrder <= 1000
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: SpiritualTip
+    function isValidSpiritualTip(data) {
+      return isValidString(data.title, 3, 140)
+        && data.category in ['protection', 'paix', 'prosperite', 'purification', 'rituels', 'sagesse']
+        && isValidString(data.tradition, 0, 100)
+        && data.readMinutes is int
+        && data.readMinutes >= 1
+        && data.readMinutes <= 60
+        && isValidString(data.excerpt, 10, 320)
+        && isValidString(data.content, 20, 5000)
+        && isValidStringArray(data.steps, 12)
+        && isValidStringArray(data.elements, 12)
+        && isValidString(data.closingQuote, 0, 300)
+        && data.imageKey in ['purification', 'paix', 'protection', 'prosperite', 'none']
+        && data.featured is bool
+        && data.isPublished is bool
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: AuthorizedEditor
+    function isValidAuthorizedEditor(data) {
+      return isValidString(data.email, 5, 120)
+        && data.email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$')
+        && isValidString(data.displayName, 2, 80)
+        && isValidString(data.roleLabel, 0, 60)
+        && data.active is bool
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: VoiceNote
+    function isValidVoiceNote(data) {
+      return isValidString(data.title, 3, 120)
+        && isValidString(data.speaker, 0, 80)
+        && data.category in ['protection', 'paix', 'prosperite', 'purification', 'rituels', 'sagesse']
+        && isValidString(data.description, 0, 400)
+        && isValidString(data.audioUrl, 8, 600)
+        && data.audioUrl.matches('^https://[^\\s]+$')
+        && isValidString(data.durationLabel, 0, 20)
+        && data.isPublished is bool
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Chosen editors allowlist (PII isolated: owner manages, user can only read own doc)
+    match /authorizedEditors/{editorKey} {
+      allow get: if hasVerifiedEmail()
+        && isValidId(editorKey)
+        && (isOwnerAdmin() || editorKey == emailKey(request.auth.token.email));
+      allow list: if isOwnerAdmin();
+      allow create: if isSignedIn()
+        && isValidId(editorKey)
+        && incoming().keys().hasAll([
+          'email', 'displayName', 'roleLabel', 'active', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'email', 'displayName', 'roleLabel', 'active', 'addedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidAuthorizedEditor(incoming())
+        && editorKey == emailKey(incoming().email)
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isOwnerAdmin();
+      allow update: if isSignedIn()
+        && isValidId(editorKey)
+        && isValidAuthorizedEditor(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'roleLabel', 'active', 'updatedAt'
+        ])
+        && incoming().email == existing().email
+        && incoming().addedBy == existing().addedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isOwnerAdmin();
+      allow delete: if isSignedIn() && isValidId(editorKey) && isOwnerAdmin();
+    }
+
+    // Public group settings (only 'group' document is readable)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'group';
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'group'
+        && incoming().keys().hasAll([
+          'groupName', 'tagline', 'description', 'groupLink',
+          'groupLinkLabel', 'platformName', 'welcomeNote', 'ownerId', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'groupName', 'tagline', 'description', 'groupLink',
+          'groupLinkLabel', 'platformName', 'welcomeNote', 'ownerId', 'updatedAt'
+        ])
+        && isValidGroupSettings(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time
+        && canEdit();
+      allow update: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'group'
+        && isValidGroupSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'groupName', 'tagline', 'description', 'groupLink',
+          'groupLinkLabel', 'platformName', 'welcomeNote', 'updatedAt'
+        ])
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && canEdit();
+      allow delete: if false;
+    }
+
+    // Official group phone numbers
+    match /contacts/{contactId} {
+      allow get: if isValidId(contactId) && (existing().isPublished == true || canEdit());
+      allow list: if existing().isPublished == true || canEdit();
+      allow create: if isSignedIn()
+        && isValidId(contactId)
+        && incoming().keys().hasAll([
+          'label', 'phoneNumber', 'role', 'isWhatsapp', 'isPrimary',
+          'isPublished', 'sortOrder', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'label', 'phoneNumber', 'role', 'isWhatsapp', 'isPrimary',
+          'isPublished', 'sortOrder', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidGroupContact(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && canEdit();
+      allow update: if isSignedIn()
+        && isValidId(contactId)
+        && isValidGroupContact(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'phoneNumber', 'role', 'isWhatsapp', 'isPrimary',
+          'isPublished', 'sortOrder', 'updatedAt'
+        ])
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && canEdit();
+      allow delete: if isSignedIn() && isValidId(contactId) && canEdit();
+    }
+
+    // Timeless spiritual tips library
+    match /tips/{tipId} {
+      allow get: if isValidId(tipId) && (existing().isPublished == true || canEdit());
+      allow list: if existing().isPublished == true || canEdit();
+      allow create: if isSignedIn()
+        && isValidId(tipId)
+        && incoming().keys().hasAll([
+          'title', 'category', 'tradition', 'readMinutes', 'excerpt', 'content',
+          'steps', 'elements', 'closingQuote', 'imageKey', 'featured',
+          'isPublished', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'category', 'tradition', 'readMinutes', 'excerpt', 'content',
+          'steps', 'elements', 'closingQuote', 'imageKey', 'featured',
+          'isPublished', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidSpiritualTip(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && canEdit();
+      allow update: if isSignedIn()
+        && isValidId(tipId)
+        && isValidSpiritualTip(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'tradition', 'readMinutes', 'excerpt', 'content',
+          'steps', 'elements', 'closingQuote', 'imageKey', 'featured',
+          'isPublished', 'updatedAt'
+        ])
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && canEdit();
+      allow delete: if isSignedIn() && isValidId(tipId) && canEdit();
+    }
+
+    // Audio voice notes (HTTPS links only, compact metadata, owner/editor write)
+    match /voices/{voiceId} {
+      allow get: if isValidId(voiceId) && (existing().isPublished == true || canEdit());
+      allow list: if existing().isPublished == true || canEdit();
+      allow create: if isSignedIn()
+        && isValidId(voiceId)
+        && incoming().keys().hasAll([
+          'title', 'speaker', 'category', 'description',
+          'audioUrl', 'durationLabel', 'isPublished',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'title', 'speaker', 'category', 'description',
+          'audioUrl', 'durationLabel', 'isPublished',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidVoiceNote(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && canEdit();
+      allow update: if isSignedIn()
+        && isValidId(voiceId)
+        && isValidVoiceNote(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'speaker', 'category', 'description',
+          'audioUrl', 'durationLabel', 'isPublished', 'updatedAt'
+        ])
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && canEdit();
+      allow delete: if isSignedIn() && isValidId(voiceId) && canEdit();
+    }
+  }
+}

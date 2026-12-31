@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "GroupSettings": {
+      "title": "GroupSettings",
+      "description": "Public group configuration including editable invite link and presentation text managed by owner or authorized editors.",
+      "type": "object",
+      "properties": {
+        "groupName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "tagline": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "groupLink": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "pattern": "^(https://[^\\s]+)?$"
+        },
+        "groupLinkLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "platformName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "welcomeNote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "groupName",
+        "tagline",
+        "description",
+        "groupLink",
+        "groupLinkLabel",
+        "platformName",
+        "welcomeNote",
+        "ownerId",
+        "updatedAt"
+      ]
+    },
+    "GroupContact": {
+      "title": "GroupContact",
+      "description": "Official public telephone numbers published for the AZIZAGBASSA group.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "phoneNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[+0-9 ()\\-\\.]+$"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "isWhatsapp": {
+          "type": "boolean"
+        },
+        "isPrimary": {
+          "type": "boolean"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "label",
+        "phoneNumber",
+        "role",
+        "isWhatsapp",
+        "isPrimary",
+        "isPublished",
+        "sortOrder",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SpiritualTip": {
+      "title": "SpiritualTip",
+      "description": "Curated timeless spiritual tip published in the AZIZAGBASSA library.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["protection", "paix", "prosperite", "purification", "rituels", "sagesse"]
+        },
+        "tradition": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "readMinutes": {
+          "type": "integer"
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 320
+        },
+        "content": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 5000
+        },
+        "steps": {
+          "type": "array"
+        },
+        "elements": {
+          "type": "array"
+        },
+        "closingQuote": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": ["purification", "paix", "protection", "prosperite", "none"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "tradition",
+        "readMinutes",
+        "excerpt",
+        "content",
+        "steps",
+        "elements",
+        "closingQuote",
+        "imageKey",
+        "featured",
+        "isPublished",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuthorizedEditor": {
+      "title": "AuthorizedEditor",
+      "description": "Chosen Google account allowed to edit group content (link, phones, spiritual tips). Managed strictly by the primary owner.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "roleLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "email",
+        "displayName",
+        "roleLabel",
+        "active",
+        "addedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoiceNote": {
+      "title": "VoiceNote",
+      "description": "Audio voice message metadata linking to an HTTPS audio file (Google Drive, Vocaroo, Dropbox, direct MP3/M4A/OGG).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "speaker": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "enum": ["protection", "paix", "prosperite", "purification", "rituels", "sagesse"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "audioUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 600,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "durationLabel": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "speaker",
+        "category",
+        "description",
+        "audioUrl",
+        "durationLabel",
+        "isPublished",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/GroupSettings"
+      },
+      "description": "Global group configuration document (settings/group)."
+    },
+    "/contacts/{contactId}": {
+      "schema": {
+        "$ref": "#/entities/GroupContact"
+      },
+      "description": "Official public group phone numbers managed by owner and chosen editors."
+    },
+    "/tips/{tipId}": {
+      "schema": {
+        "$ref": "#/entities/SpiritualTip"
+      },
+      "description": "Archive of timeless spiritual tips managed by owner and chosen editors."
+    },
+    "/voices/{voiceId}": {
+      "schema": {
+        "$ref": "#/entities/VoiceNote"
+      },
+      "description": "Audio voice messages published by owner and chosen editors using compact HTTPS links."
+    },
+    "/authorizedEditors/{editorKey}": {
+      "schema": {
+        "$ref": "#/entities/AuthorizedEditor"
+      },
+      "description": "Email-keyed allowlist of chosen people authorized to modify group content. Strictly readable only by owner or matching user, writable only by owner."
+    }
+  }
+}

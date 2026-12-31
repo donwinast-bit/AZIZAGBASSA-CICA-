@@ -1,0 +1,6 @@
+{
+  "name": "AZIZAGBASSA",
+  "description": "Espace officiel du groupe AZIZAGBASSA : astuces spirituelles de tous les temps, numéros de téléphone et lien du groupe modulable à tout moment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
